@@ -269,6 +269,12 @@ dbt/target/
 dbt/dbt_packages/
 dbt/logs/
 
+dbt/flight_to_stability/.user.yml
+
+dbt/flight_to_stability/target/
+dbt/flight_to_stability/dbt_packages/
+dbt/flight_to_stability/logs/
+
 
 # ============================================================
 # Airflow
@@ -295,3 +301,5 @@ dbt/logs/
 
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
+.claude/
+CLAUDE.md

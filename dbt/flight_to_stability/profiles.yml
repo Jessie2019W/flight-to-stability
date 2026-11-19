@@ -1,0 +1,11 @@
+flight_to_stability:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: "{{ env_var('BQ_DBT_DATASET') }}"
+      location: "{{ env_var('BQ_LOCATION') }}"
+      impersonate_service_account: "{{ env_var('DBT_IMPERSONATE_SA') }}"
+      threads: 4
