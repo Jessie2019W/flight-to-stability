@@ -1,0 +1,51 @@
+version: 2
+
+sources:
+  - name: coingecko
+    description: "Raw CoinGecko /coins/{id}/market_chart responses. Landed in GCS by raw_data/load_to_gcs.py and read through a BigQuery external table."
+    database: "{{ env_var('GCP_PROJECT_ID') }}"
+    schema: "{{ env_var('BQ_RAW_DATASET') }}"
+
+    tables:
+      - name: market_chart
+        identifier: coingecko_market_chart
+        description: "One row per (ingest_date, run_type, coin_id), i.e. one GCS file. A same-day rerun with the same run_type overwrites the file. payload holds the raw prices, market_caps and total_volumes arrays."
+        config:
+          loaded_at_field: extracted_at
+          freshness:
+            warn_after: {count: 26, period: hour}
+            error_after: {count: 50, period: hour}
+            # anchor: the same partition filter is reused by every data test below
+            filter: &recent_partitions "ingest_date >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY)"
+        columns:
+          - name: coin_id
+            description: "CoinGecko coin id, e.g. bitcoin. Matches coin_id in the coin_list seed."
+            data_tests:
+              - not_null:
+                  config:
+                    where: *recent_partitions
+          - name: extracted_at
+            description: "UTC timestamp when the API response was fetched."
+            data_tests:
+              - not_null:
+                  config:
+                    where: *recent_partitions
+          - name: request_params
+            description: "Query parameters sent to the API (vs_currency, days, interval)."
+          - name: payload
+            description: "Raw API response as JSON."
+          - name: _source_uri
+            description: "gs:// URI of the file this row was read from, for lineage."
+          - name: ingest_date
+            description: "Hive partition column parsed from the GCS path (ingest_date=YYYY-MM-DD)."
+          - name: run_type
+            description: "Hive partition column: daily (3-day lookback) or backfill (365 days)."
+            data_tests:
+              - not_null:
+                  config:
+                    where: *recent_partitions
+              - accepted_values:
+                  arguments:
+                    values: ["daily", "backfill"]
+                  config:
+                    where: *recent_partitions
