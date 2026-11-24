@@ -25,7 +25,15 @@ EXCLUDED_CATEGORIES = [
 ]
 STABLECOINS = [("tether", "usdt"), ("usd-coin", "usdc")]
 TOP_N = 10
-OUTPUT_PATH = Path(__file__).parent / "coin_list.csv"
+
+# coin_list.csv lives in the dbt seeds folder so dbt and raw data ingestion share one file
+OUTPUT_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "dbt"
+    / "flight_to_stability"
+    / "seeds"
+    / "coin_list.csv"
+)
 
 
 def get_api_key() -> str:

@@ -16,7 +16,15 @@ import requests
 BASE_URL = "https://api.coingecko.com/api/v3"
 API_KEY_ENV = "AIRFLOW_VAR_COINGECKO_API_KEY"
 TIMEOUT_SECONDS = 30
-COIN_LIST_PATH = Path(__file__).parent / "coin_list.csv"
+
+# coin_list.csv lives in the dbt seeds folder so dbt and raw data ingestion share one file
+COIN_LIST_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "dbt"
+    / "flight_to_stability"
+    / "seeds"
+    / "coin_list.csv"
+)
 
 DEFAULT_DAYS = 3  # Demo API only serves ~365 days of history
 MAX_RETRIES = 5
