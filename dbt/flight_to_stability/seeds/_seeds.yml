@@ -1,0 +1,28 @@
+version: 2
+
+seeds:
+  - name: coin_list
+    description: "Coins used for research. Generated once by `raw_data/coin_list.py` and also read by the ingestion scripts. One row per `coin_id`."
+    columns:
+      - name: coin_id
+        description: "Unique CoinGecko coin id, e.g. bitcoin. Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: symbol
+        description: "Ticker symbol in lowercase, e.g. btc."
+        data_tests:
+          - not_null
+      - name: asset_class
+        description: "risk or stablecoin."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["risk", "stablecoin"]
+      - name: selected_at
+        description: "Date the coin list was generated."
+        data_tests:
+          - not_null
+      - name: selection_basis
+        description: "Rule used to select the coin."
