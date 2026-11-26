@@ -9,6 +9,8 @@ repos:
   - repo: https://github.com/sqlfluff/sqlfluff
     rev: 4.3.0
     hooks:
+      - id: sqlfluff-fix
+        args: [--templater, jinja]
       - id: sqlfluff-lint
         args: [--templater, jinja]
 
