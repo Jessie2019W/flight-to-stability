@@ -1,0 +1,81 @@
+version: 2
+
+models:
+  - name: stg_daily_coin_data
+    description: >
+      CoinGecko market_chart payload unnested into one row per 00:00 UTC daily point;
+      the intraday real-time point is dropped.
+      Grain: one row per (_source_uri, observed_at_ts). The same coin and day can appear in
+      several files (backfill + 3-day lookback); deduplication is done in the next model: stg_daily_coin_data_dedup.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ["_source_uri", "observed_at_ts"]
+    columns:
+      - name: coin_id
+        description: "CoinGecko coin id, e.g. bitcoin."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('coin_list')
+                field: coin_id
+      - name: observed_at_ts
+        description: "UTC timestamp of the daily point; always 00:00:00."
+        data_tests:
+          - not_null
+      - name: open_price_usd
+        description: "Open price in USD at observed_at_ts."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+      - name: market_cap_usd
+        description: "Market cap in USD at observed_at_ts. NULL means no market_caps point matched the price timestamp."
+        data_tests:
+          - not_null
+      - name: total_volume_usd
+        description: "Rolling 24h trading volume in USD ending at observed_at_ts."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: extracted_at
+        description: "UTC timestamp when the API response was fetched. Used to keep the latest extraction in the next model."
+        data_tests:
+          - not_null
+      - name: request_params
+        description: "Query parameters sent to the API."
+      - name: payload
+        description: "Raw API response as JSON."
+      - name: _source_uri
+        description: "gs:// URI of the GCS file this row came from."
+        data_tests:
+          - not_null
+      - name: ingest_date
+        description: "Date partition of the GCS file."
+      - name: run_type
+        description: "daily (3-day lookback) or backfill (365 days)."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["daily", "backfill"]
+
+  - name: stg_daily_coin_data_dedup
+    description: >
+      One row per coin per UTC day; the latest extraction wins.
+      Date completeness (no gaps, data up to yesterday UTC) is checked by tests/assert_no_missing_coin_dates.sql.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ["coin_id", "observed_at_ts"]
+    columns:
+      - name: observed_at_ts
+        data_tests:
+          - not_null
+      - name: price_date
+        data_tests:
+          - not_null
